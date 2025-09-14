@@ -5797,3 +5797,37 @@ class APITests(APIData, APITestCase):
         self.assertEqual(uppercase_response.status_code, status.HTTP_200_OK)
 
         self.assertEqual(lowercase_response.data, uppercase_response.data)
+
+
+class MoveEndpointTests(APITestCase):
+    """Tests for the Move endpoint"""
+
+    @classmethod
+    def setUpTestData(cls):
+        # Create a test Move
+        cls.test_move = Move.objects.create(
+            name="pound",
+            type="normal",
+            power=40,
+            accuracy=100
+        )
+        cls.test_move.save()
+
+        # Create a test Item associated with the Move
+        cls.test_item = Item.objects.create(
+            name="quick-claw",
+            move=cls.test_move
+        )
+        cls.test_item.save()
+
+    def test_move_items(self):
+        """
+        Test that the 'items' field is returned in the Move endpoint
+        """
+        url = f"{API_V2}/move/{self.test_move.id}/"
+        response = self.client.get(url, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.json()
+        self.assertIn("items", data)
+        self.assertIsInstance(data["items"], list)
+        self.assertIn(self.test_item.name, data["items"])
